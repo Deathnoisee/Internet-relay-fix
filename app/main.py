@@ -297,7 +297,7 @@ stack.gr-root-stack {
 .gr-hero-dock {
   border-radius: 8px;
   padding: 10px 14px;
-  background-color: alpha(@window_bg_color, 0.62);
+  background-color: alpha(@window_bg_color, 0.80);
   border-top: 1px solid alpha(@accent_color, 0.26);
   border-left: 1px solid alpha(@window_fg_color, 0.10);
   border-right: 1px solid alpha(@window_fg_color, 0.10);
@@ -311,27 +311,31 @@ stack.gr-root-stack {
   border-radius: 8px;
   font-size: 13px;
   font-weight: 650;
-  background-color: alpha(@window_fg_color, 0.07);
-  border: 1px solid alpha(@window_fg_color, 0.14);
-  color: alpha(@window_fg_color, 0.90);
+  background-color: alpha(@window_bg_color, 0.82);
+  background-image: linear-gradient(180deg, alpha(@window_fg_color, 0.08), alpha(@window_fg_color, 0.02));
+  border: 1px solid alpha(@window_fg_color, 0.16);
+  color: alpha(@window_fg_color, 0.92);
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .gr-launch-btn:hover {
-  background-color: alpha(@accent_color, 0.14);
+  background-color: alpha(@window_bg_color, 0.86);
+  background-image: linear-gradient(180deg, alpha(@accent_color, 0.22), alpha(@accent_color, 0.12));
   border-color: alpha(@accent_color, 0.46);
   color: @accent_color;
 }
 
 .gr-launch-btn.primary {
-  background-color: alpha(@accent_color, 0.16);
+  background-color: alpha(@window_bg_color, 0.84);
+  background-image: linear-gradient(180deg, alpha(@accent_color, 0.28), alpha(@accent_color, 0.16));
   border-color: alpha(@accent_color, 0.62);
   color: @accent_color;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.46), 0 0 20px alpha(@accent_color, 0.18), inset 0 1px 0 alpha(@accent_color, 0.34);
 }
 
 .gr-launch-btn.primary:hover {
-  background-color: alpha(@accent_color, 0.24);
+  background-color: alpha(@window_bg_color, 0.88);
+  background-image: linear-gradient(180deg, alpha(@accent_color, 0.38), alpha(@accent_color, 0.24));
   border-color: alpha(@accent_color, 0.78);
   color: @window_fg_color;
 }
@@ -417,7 +421,7 @@ stack.gr-root-stack {
   letter-spacing: 0.08em;
   padding: 4px 10px;
   border-radius: 5px;
-  background-color: alpha(@window_bg_color, 0.64);
+  background-color: alpha(@window_bg_color, 0.84);
   border: 1px solid alpha(@window_fg_color, 0.15);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.40);
   color: alpha(@window_fg_color, 0.92);
@@ -429,21 +433,24 @@ stack.gr-root-stack {
 }
 
 .gr-badge.accent {
-  background-color: alpha(@accent_color, 0.22);
+  background-color: alpha(@window_bg_color, 0.84);
+  background-image: linear-gradient(180deg, alpha(@accent_color, 0.26), alpha(@accent_color, 0.14));
   border-color: alpha(@accent_color, 0.58);
   color: @accent_color;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.40), 0 0 12px alpha(@accent_color, 0.20);
 }
 
 .gr-badge.warn {
-  background-color: alpha(@accent_color, 0.16);
+  background-color: alpha(@window_bg_color, 0.84);
+  background-image: linear-gradient(180deg, alpha(@accent_color, 0.22), alpha(@accent_color, 0.12));
   border-color: alpha(@accent_color, 0.50);
   color: @accent_color;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.40), 0 0 12px alpha(@accent_color, 0.18);
 }
 
 .gr-badge.err {
-  background-color: alpha(@error_bg_color, 0.20);
+  background-color: alpha(@window_bg_color, 0.84);
+  background-image: linear-gradient(180deg, alpha(@error_bg_color, 0.26), alpha(@error_bg_color, 0.14));
   border-color: alpha(@error_bg_color, 0.46);
   color: @error_bg_color;
 }
@@ -476,7 +483,7 @@ stack.gr-root-stack {
   min-width: 28px;
   min-height: 28px;
   border-radius: 8px;
-  background-color: alpha(@window_bg_color, 0.56);
+  background-color: alpha(@window_bg_color, 0.82);
 }
 
 .gr-icon-btn:hover {
@@ -529,7 +536,8 @@ stack.gr-root-stack {
   font-weight: 700;
   letter-spacing: 0.02em;
   padding: 12px 24px;
-  background-color: alpha(@window_bg_color, 0.78);
+  background-color: alpha(@window_bg_color, 0.86);
+  background-image: linear-gradient(180deg, alpha(@window_fg_color, 0.08), alpha(@window_fg_color, 0.02));
   color: @window_fg_color;
   border: 1px solid alpha(@accent_color, 0.44);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.46), 0 0 16px alpha(@accent_color, 0.12), inset 0 1px 0 alpha(@accent_color, 0.24);
@@ -537,7 +545,8 @@ stack.gr-root-stack {
 }
 
 .gr-toggle-btn.suggested {
-  background-color: alpha(@accent_color, 0.16);
+  background-color: alpha(@window_bg_color, 0.84);
+  background-image: linear-gradient(180deg, alpha(@accent_color, 0.28), alpha(@accent_color, 0.16));
   border-color: alpha(@accent_color, 0.62);
   color: @accent_color;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 20px alpha(@accent_color, 0.20), inset 0 1px 0 alpha(@accent_color, 0.34);
@@ -545,14 +554,16 @@ stack.gr-root-stack {
 
 .gr-toggle-btn:hover,
 .gr-toggle-btn.suggested:hover {
-  background-color: alpha(@accent_color, 0.22);
+  background-color: alpha(@window_bg_color, 0.88);
+  background-image: linear-gradient(180deg, alpha(@accent_color, 0.36), alpha(@accent_color, 0.22));
   border-color: alpha(@accent_color, 0.78);
   color: @window_fg_color;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 20px alpha(@accent_color, 0.24), inset 0 1px 0 alpha(@accent_color, 0.38);
 }
 
 .gr-toggle-btn.active {
-  background-color: alpha(@error_bg_color, 0.18);
+  background-color: alpha(@window_bg_color, 0.86);
+  background-image: linear-gradient(180deg, alpha(@error_bg_color, 0.32), alpha(@error_bg_color, 0.20));
   color: @error_bg_color;
   border-color: alpha(@error_bg_color, 0.62);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.46), 0 0 18px alpha(@error_bg_color, 0.22), inset 0 1px 0 alpha(@error_bg_color, 0.34);
@@ -560,13 +571,15 @@ stack.gr-root-stack {
 
 .gr-toggle-btn.active:hover {
   background-color: @error_bg_color;
+  background-image: none;
   color: @error_fg_color;
   border-color: @error_bg_color;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 22px alpha(@error_bg_color, 0.38), inset 0 1px 0 alpha(#ffffff, 0.30);
 }
 
 .gr-toggle-btn.busy {
-  background-color: alpha(@accent_color, 0.10);
+  background-color: alpha(@window_bg_color, 0.84);
+  background-image: linear-gradient(180deg, alpha(@accent_color, 0.16), alpha(@accent_color, 0.08));
   color: alpha(@window_fg_color, 0.78);
   border-color: alpha(@accent_color, 0.36);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 alpha(@accent_color, 0.18);
@@ -590,7 +603,7 @@ stack.gr-root-stack {
 }
 
 .gr-compact-deck {
-  background-color: alpha(@window_bg_color, 0.68);
+  background-color: alpha(@window_bg_color, 0.84);
 }
 
 .gr-deck-div {
@@ -781,7 +794,7 @@ stack.gr-root-stack {
 }
 
 .gr-mode-pill {
-  background-color: alpha(@window_bg_color, 0.62);
+  background-color: alpha(@window_bg_color, 0.82);
   border: 1px solid alpha(@window_fg_color, 0.14);
   border-radius: 8px;
   padding: 3px;
@@ -967,6 +980,23 @@ def load_noctalia_palette() -> dict[str, tuple[float, float, float]]:
     except OSError:
         pass
     return pal
+
+
+def _short_compact_route(game: str, st) -> str:
+    """Return a concise route chip label that never overflows the 540×340 compact HUD."""
+    raw = (getattr(st, "route", "") or "").strip()
+    low = raw.lower()
+    colo = (getattr(st, "edge_colo", "") or "").strip()
+    if "turn" in low:
+        base = "TURN UDP" if "direct" in low else "TURN"
+        return f"{base} · {colo}" if colo else base
+    if "pin" in low:
+        return "Valve Pin"
+    m = re.search(r"\(([A-Za-z0-9]{2,5})\)", raw)
+    if m:
+        base = m.group(1).upper()
+        return f"{base} · {colo}" if colo else base
+    return (raw.split("(")[0].strip() or ("H3-QUIC" if game == "poe2" else "TURN"))[:11]
 
 
 def _rounded_rect(cr: cairo.Context, x: float, y: float, w: float, h: float, r: float) -> None:
@@ -1898,7 +1928,7 @@ window.background.gr-window.compact-mode:backdrop {{
   background-color: alpha(@sidebar_bg_color, {bar_op:.2f});
 }}
 .gr-icon-rail {{
-  background-color: alpha(@sidebar_bg_color, 0.30);
+  background-color: alpha(@sidebar_bg_color, 0.52);
 }}
 .gr-card,
 .gr-kpi-strip {{
@@ -2987,6 +3017,8 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
 
         c_route_chip = Gtk.Label(label="H3-QUIC")
         c_route_chip.add_css_class("gr-chip")
+        c_route_chip.set_ellipsize(3)
+        c_route_chip.set_max_width_chars(12)
         c_srv1 = Gtk.Label(label="—")
         c_srv1.add_css_class("gr-chip")
         c_srv2 = Gtk.Label(label="—")
@@ -3846,7 +3878,13 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
             edge_lbl = st.edge_colo or "ALG"
             raw_rt = st.route or ("CF DO" if g == "poe2" else "TURN")
             m_hub = re.search(r"\(([A-Za-z0-9]+)\)", raw_rt)
-            hub_lbl = m_hub.group(1).upper() if m_hub else raw_rt.split()[0][:6]
+            low_rt = raw_rt.lower()
+            if "turn" in low_rt:
+                hub_lbl = "TURN"
+            elif "pin" in low_rt:
+                hub_lbl = "SDR"
+            else:
+                hub_lbl = m_hub.group(1).upper() if m_hub else raw_rt.split()[0][:6]
             hop_labels = (edge_lbl, hub_lbl, dest_lbl)
             r_badge.set_label("LIVE" if g == "poe2" else "TUNNEL")
             r_badge.add_css_class("ok")
@@ -3887,8 +3925,7 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
         # Compact deck sub-row chips
         c_rt, c_s1, c_s2 = self.ui["compact_chips"]
         if st.status == "active":
-            short_rt = (st.route or "Tunnel").split("(")[0].strip()
-            c_rt.set_label(f"{short_rt} · {st.edge_colo}" if st.edge_colo else short_rt)
+            c_rt.set_label(_short_compact_route(g, st))
         elif g == "deadlock":
             c_rt.set_label({"auto": "TURN Auto", "tunnel": "CF Tunnel", "pin": "Valve Pin"}[self.cfg["deadlock_mode"]])
         else:
