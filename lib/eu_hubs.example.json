@@ -1,0 +1,11 @@
+{
+  "updated_at": "2026-01-01T00:00:00Z",
+  "worker_url": "wss://poe-tcp-relay.<your-subdomain>.workers.dev",
+  "jur": "eu",
+  "hubs": {
+    "fra": { "hub": "eu-hub-01", "colo": "FRA", "jur": "eu", "pinned": true },
+    "mil": { "hub": "eu-hub-02", "colo": "MXP", "jur": "eu", "pinned": true },
+    "par": { "hub": "weur-hub-01", "colo": "MRS", "jur": "none", "do": "weur", "pinned": true },
+    "default": { "hub": "eu-hub-01", "colo": "FRA", "jur": "eu", "pinned": true }
+  }
+}

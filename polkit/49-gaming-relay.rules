@@ -1,0 +1,9 @@
+// Scoped 1-click Polkit rule: only the configured user's active local session, only relay-ctl.sh.
+polkit.addRule(function(action, subject) {
+  if (action.id === "com.adlane.gamingrelay.ctl" &&
+      subject.user === "__USER__" &&
+      subject.local &&
+      subject.active) {
+    return polkit.Result.YES;
+  }
+});

@@ -1,0 +1,23 @@
+# Private credentials & personal deployment URLs (NEVER commit)
+.token
+turn.env
+worker.env
+lib/eu_hubs.json
+
+# Built native binary (rebuild from h3-quic/ with cargo build --release)
+lib/poe-h3-quic
+h3-quic/target/
+
+# Local logs, backups, and alternate drafts
+logs/
+backups/
+app/main-v2.py
+
+# Caches, temp files & Wrangler state
+__pycache__/
+*.pyc
+*.pyo
+worker/.wrangler/
+*.tmp
+*.lock
+.DS_Store

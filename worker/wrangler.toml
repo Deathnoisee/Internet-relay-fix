@@ -1,0 +1,27 @@
+# Free-tier Cloudflare Workers config (no bank card required on workers.dev)
+# Limits: 100,000 requests/day on the free plan.
+#
+# First-time setup:
+#   npx wrangler login
+#   npx wrangler secret put AUTH_TOKEN   # paste a strong random token (e.g. openssl rand -hex 32)
+#   npx wrangler deploy
+#
+# Verify:
+#   curl -s https://poe-tcp-relay.<your-subdomain>.workers.dev/health
+
+name = "poe-tcp-relay"
+main = "worker.js"
+compatibility_date = "2025-10-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[durable_objects]
+bindings = [
+  { name = "RELAY_DO", class_name = "PoeRelayDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PoeRelayDO"]

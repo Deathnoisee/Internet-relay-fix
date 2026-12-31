@@ -1,0 +1,16 @@
+table inet poe_cf_ws {
+  chain output {
+    type nat hook output priority -100; policy accept;
+    meta skuid 65534 return
+    meta nfproto != ipv4 return
+    # Keep ONLY LAN, link-local, CGNAT, multicast, and Cloudflare Spectrum login (172.65.x) un-tunneled.
+    # All PoE game instances (including Google Cloud 136.81.x/136.82.x/34.x) go through the bridge!
+    ip daddr { 127.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 172.65.0.0/16 } return
+    tcp dport { 6112, 21360, 12995 } redirect to :16112
+  }
+
+  chain dscp_mark {
+    type filter hook output priority mangle; policy accept;
+    meta nfproto ipv4 meta skuid 65534 ip dscp set ef
+  }
+}
