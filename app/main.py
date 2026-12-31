@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import colorsys
 import math
 import re
 import signal
@@ -11,6 +12,12 @@ import time
 from pathlib import Path
 
 import cairo
+try:
+    from PIL import Image, ImageEnhance, ImageFilter
+except ImportError:
+    Image = None  # type: ignore[assignment]
+    ImageEnhance = None  # type: ignore[assignment]
+    ImageFilter = None  # type: ignore[assignment]
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -1506,6 +1513,194 @@ class QuotaGauge(Gtk.DrawingArea):
         cr.show_text(txt)
 
 
+_THEME_CACHE: dict[tuple[str, int], dict | None] = {}
+
+
+def _extract_wallpaper_theme(path: Path | None) -> dict | None:
+    """Extract a cohesive accent + obsidian surface palette and pre-blurred ambient backdrop from any wallpaper."""
+    if path is None or Image is None or not path.is_file():
+        return None
+    try:
+        mtime_ns = path.stat().st_mtime_ns
+    except OSError:
+        return None
+    key = (str(path), mtime_ns)
+    if key in _THEME_CACHE:
+        return _THEME_CACHE[key]
+    try:
+        src = Image.open(path).convert("RGB")
+        sample = src.resize((64, 36), Image.Resampling.BILINEAR)
+        raw_px = sample.tobytes()
+        buckets = [[0.0, 0.0, 0.0, 0.0] for _ in range(24)]
+        for i in range(0, len(raw_px), 3):
+            r, g, b = raw_px[i] / 255.0, raw_px[i + 1] / 255.0, raw_px[i + 2] / 255.0
+            h, s, v = colorsys.rgb_to_hsv(r, g, b)
+            if v < 0.12 or (v > 0.96 and s < 0.12):
+                continue
+            w = (s ** 1.45) * (0.35 + 0.65 * v)
+            if w < 0.015:
+                continue
+            bi = int(h * 24) % 24
+            ang = h * math.tau
+            buckets[bi][0] += w
+            buckets[bi][1] += math.cos(ang) * w
+            buckets[bi][2] += math.sin(ang) * w
+            buckets[bi][3] += s * w
+        best = max(buckets, key=lambda b: b[0])
+        if best[0] < 0.5:
+            h_acc, s_acc = 0.58, 0.48
+        else:
+            h_acc = (math.atan2(best[2], best[1]) / math.tau) % 1.0
+            s_acc = best[3] / best[0]
+        # Keep accent visually distinct from semantic error crimson (~340°–15°)
+        if h_acc < 0.04 or h_acc > 0.94:
+            h_acc = 0.08 if h_acc < 0.5 else 0.90
+        s_norm = max(0.42, min(0.74, s_acc * 1.05))
+        ar, ag, ab = colorsys.hsv_to_rgb(h_acc, s_norm, 0.88)
+        lum = 0.2126 * ar + 0.7152 * ag + 0.0722 * ab
+        if lum < 0.42:
+            mix = min(0.50, (0.42 - lum) * 1.1)
+            ar, ag, ab = ar + (1.0 - ar) * mix, ag + (1.0 - ag) * mix, ab + (1.0 - ab) * mix
+        acc_rgb = (ar, ag, ab)
+        err_rgb = (0.95, 0.37, 0.44)
+        fg_rgb = colorsys.hsv_to_rgb(h_acc, 0.06, 0.94)
+        bg_rgb = colorsys.hsv_to_rgb(h_acc, min(0.32, s_norm * 0.42), 0.09)
+        sb_rgb = colorsys.hsv_to_rgb(h_acc, min(0.30, s_norm * 0.40), 0.10)
+        card_rgb = colorsys.hsv_to_rgb(h_acc, min(0.30, s_norm * 0.38), 0.13)
+        dlg_rgb = colorsys.hsv_to_rgb(h_acc, min(0.30, s_norm * 0.38), 0.12)
+        acc_fg_rgb = (0.07, 0.08, 0.10)
+
+        acc_hex = _rgb_to_hex(acc_rgb)
+        err_hex = _rgb_to_hex(err_rgb)
+        fg_hex = _rgb_to_hex(fg_rgb)
+        bg_hex = _rgb_to_hex(bg_rgb)
+        sb_hex = _rgb_to_hex(sb_rgb)
+        card_hex = _rgb_to_hex(card_rgb)
+        dlg_hex = _rgb_to_hex(dlg_rgb)
+        acc_fg_hex = _rgb_to_hex(acc_fg_rgb)
+
+        css = (
+            f"@define-color accent_color {acc_hex};\n"
+            f"@define-color accent_bg_color {acc_hex};\n"
+            f"@define-color accent_fg_color {acc_fg_hex};\n"
+            f"@define-color destructive_bg_color {err_hex};\n"
+            f"@define-color destructive_fg_color {acc_fg_hex};\n"
+            f"@define-color error_bg_color {err_hex};\n"
+            f"@define-color error_fg_color {acc_fg_hex};\n"
+            f"@define-color window_bg_color {bg_hex};\n"
+            f"@define-color window_fg_color {fg_hex};\n"
+            f"@define-color view_bg_color {bg_hex};\n"
+            f"@define-color view_fg_color {fg_hex};\n"
+            f"@define-color headerbar_bg_color {sb_hex};\n"
+            f"@define-color headerbar_fg_color {fg_hex};\n"
+            f"@define-color popover_bg_color {card_hex};\n"
+            f"@define-color popover_fg_color {fg_hex};\n"
+            f"@define-color card_bg_color {card_hex};\n"
+            f"@define-color card_fg_color {fg_hex};\n"
+            f"@define-color dialog_bg_color {dlg_hex};\n"
+            f"@define-color dialog_fg_color {fg_hex};\n"
+            f"@define-color overview_bg_color {card_hex};\n"
+            f"@define-color overview_fg_color {fg_hex};\n"
+            f"@define-color sidebar_bg_color {sb_hex};\n"
+            f"@define-color sidebar_fg_color {fg_hex};\n"
+            f"@define-color theme_selected_bg_color {acc_hex};\n"
+        )
+
+        # Pre-blur a compact ambient surface (aspect-cover scaled onto the full window at 60fps)
+        bw, bh = 320, 180
+        amb = src.resize((bw, bh), Image.Resampling.BILINEAR)
+        amb = ImageEnhance.Color(amb).enhance(1.32)
+        amb = amb.filter(ImageFilter.GaussianBlur(radius=18))
+        amb = ImageEnhance.Brightness(amb).enhance(0.50)
+        rgb_bytes = amb.tobytes()
+        buf = bytearray(bw * bh * 4)
+        buf[0::4] = rgb_bytes[2::3]
+        buf[1::4] = rgb_bytes[1::3]
+        buf[2::4] = rgb_bytes[0::3]
+        buf[3::4] = b"\xff" * (bw * bh)
+        surf = cairo.ImageSurface.create_for_data(buf, cairo.FORMAT_ARGB32, bw, bh, bw * 4)
+
+        result = {
+            "palette": {"accent": acc_rgb, "err": err_rgb, "warn": acc_rgb, "fg": fg_rgb},
+            "css": css,
+            "surface": surf,
+            "buf": buf,
+            "bg_rgb": bg_rgb,
+        }
+    except Exception:
+        result = None
+    _THEME_CACHE[key] = result
+    return result
+
+
+class AmbientBackdrop(Gtk.DrawingArea):
+    """Blurred, color-boosted game wallpaper backdrop behind the Full HUD."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.set_content_width(1)
+        self.set_content_height(1)
+        self.set_hexpand(True)
+        self.set_vexpand(True)
+        self.enabled: bool = False
+        self._surf: cairo.ImageSurface | None = None
+        self._buf: bytearray | None = None
+        self._bg_rgb: tuple[float, float, float] = (0.07, 0.08, 0.10)
+        self._opacity: float = 0.76
+        self.set_draw_func(self._on_draw)
+
+    def set_backdrop(
+        self,
+        enabled: bool,
+        surf: cairo.ImageSurface | None,
+        buf: bytearray | None,
+        bg_rgb: tuple[float, float, float],
+        opacity: float,
+    ) -> None:
+        self.enabled = enabled and surf is not None
+        self._surf = surf
+        self._buf = buf
+        self._bg_rgb = bg_rgb
+        self._opacity = max(0.45, min(1.0, float(opacity)))
+        self.queue_draw()
+
+    def set_opacity_level(self, opacity: float) -> None:
+        self._opacity = max(0.45, min(1.0, float(opacity)))
+        if self.enabled:
+            self.queue_draw()
+
+    def _on_draw(self, _area, cr: cairo.Context, w: int, h: int) -> None:
+        if not self.enabled or self._surf is None or w < 10 or h < 10:
+            return
+        r, g, b = self._bg_rgb
+        cr.set_source_rgb(r, g, b)
+        cr.paint()
+
+        sw, sh = self._surf.get_width(), self._surf.get_height()
+        scale = max(w / sw, h / sh)
+        dx = (w - sw * scale) / 2.0
+        dy = (h - sh * scale) / 2.0
+        cr.save()
+        cr.translate(dx, dy)
+        cr.scale(scale, scale)
+        pat = cairo.SurfacePattern(self._surf)
+        pat.set_filter(cairo.FILTER_BILINEAR)
+        cr.set_source(pat)
+        cr.paint()
+        cr.restore()
+
+        # Soft tinted scrim so frosted cards stay crisp and high-contrast
+        scrim_top = 0.14 + (self._opacity - 0.45) * 0.28
+        scrim_bot = 0.46 + (self._opacity - 0.45) * 0.30
+        grad = cairo.LinearGradient(0, 0, 0, h)
+        grad.add_color_stop_rgba(0.0, r, g, b, max(0.08, min(0.60, scrim_top)))
+        grad.add_color_stop_rgba(0.45, r, g, b, max(0.20, min(0.68, (scrim_top + scrim_bot) * 0.50)))
+        grad.add_color_stop_rgba(1.0, r, g, b, max(0.32, min(0.84, scrim_bot)))
+        cr.set_source(grad)
+        cr.rectangle(0, 0, w, h)
+        cr.fill()
+
+
 class GamingRelayApp(Adw.Application):
     def __init__(self) -> None:
         super().__init__(
@@ -1522,9 +1717,11 @@ class GamingRelayApp(Adw.Application):
         self._win_addr: str = ""
         self._css_monitor: Gio.FileMonitor | None = None
         self._noctalia_provider = Gtk.CssProvider()
+        self._theme_provider = Gtk.CssProvider()
         self._app_provider = Gtk.CssProvider()
         self._glass_provider = Gtk.CssProvider()
         self._palette = load_noctalia_palette()
+        self.ambient_bg: AmbientBackdrop | None = None
         self._pulse_src: int = 0
         self._snap_src: int = 0
         self._last_uptime_sec: int = -1
@@ -1667,13 +1864,53 @@ class GamingRelayApp(Adw.Application):
                 self._last_uptime_sec = sec
                 up = _fmt_uptime(rc.state.started_ts)
                 self.ui["uptime_pill"].set_label(f"● {up}")
-                self.ui["compact_toggle_lbl"].set_label(f"Disable Relay · {up}")
+                self.ui["compact_toggle_lbl"].set_label(f"Disable {GAME_META[self.selected_game]['short']} · {up}")
         return True
 
     # ---- Noctalia live theme + GTK 4.24 Wayland Kawase blur
     def _build_glass_css(self) -> str:
         op = max(0.45, min(1.0, float(self.cfg.get("glass_opacity", 0.76))))
         style = self.cfg.get("glass_style", "smoked")
+        ambient = self.cfg.get("theme_mode", "ambient") == "ambient" and (
+            self.ambient_bg is not None and self.ambient_bg.enabled
+        )
+        if ambient:
+            if style == "airy":
+                bar_op = max(0.38, min(0.72, op - 0.22))
+                card_op = max(0.44, min(0.78, op - 0.14))
+            else:
+                bar_op = max(0.48, min(0.80, op - 0.12))
+                card_op = max(0.54, min(0.84, op - 0.06))
+            dlg_op = max(0.68, min(0.90, card_op + 0.14))
+            return f"""
+window.background.gr-window {{
+  background-color: @window_bg_color;
+  color: @window_fg_color;
+}}
+window.background.gr-window.compact-mode {{
+  background-color: alpha(@window_bg_color, 0.14);
+  backdrop-filter: blur(22px);
+}}
+window.background.gr-window.compact-mode:backdrop {{
+  background-color: alpha(@window_bg_color, 0.10);
+}}
+.gr-topbar {{
+  background-color: alpha(@sidebar_bg_color, {bar_op:.2f});
+}}
+.gr-icon-rail {{
+  background-color: alpha(@sidebar_bg_color, 0.30);
+}}
+.gr-card,
+.gr-kpi-strip {{
+  background-color: alpha(@card_bg_color, {card_op:.2f});
+}}
+dialog.gr-popup-dlg floating-sheet > sheet.background {{
+  background-color: alpha(@card_bg_color, {dlg_op:.2f});
+  border-radius: 12px;
+  border: 1px solid alpha(@accent_color, 0.34);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.58), 0 0 22px alpha(@accent_color, 0.14), inset 0 1px 0 alpha(@accent_color, 0.28);
+}}
+"""
         if style == "airy":
             win_op = max(0.42, op - 0.14)
             win_bp = max(0.36, op - 0.24)
@@ -1741,11 +1978,12 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
         if display is None:
             return
         self._app_provider.load_from_string(APP_CSS)
-        self._reload_glass_css()
         self._reload_noctalia_css()
         Gtk.StyleContext.add_provider_for_display(display, self._noctalia_provider, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+        Gtk.StyleContext.add_provider_for_display(display, self._theme_provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
         Gtk.StyleContext.add_provider_for_display(display, self._app_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         Gtk.StyleContext.add_provider_for_display(display, self._glass_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        self._apply_theme()
 
         if NOCTALIA_CSS_PATH.exists():
             try:
@@ -1758,16 +1996,48 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
     def _reload_glass_css(self) -> None:
         self._glass_provider.load_from_string(self._build_glass_css())
 
+    def _apply_theme(self) -> None:
+        mode = self.cfg.get("theme_mode", "ambient")
+        theme = None
+        if mode == "ambient":
+            wp = resolve_wallpaper(self.cfg, self.selected_game)
+            theme = _extract_wallpaper_theme(wp)
+        if theme is not None:
+            self._theme_provider.load_from_string(theme["css"])
+            self._palette = theme["palette"]
+            if self.ambient_bg is not None:
+                self.ambient_bg.set_backdrop(
+                    True,
+                    theme["surface"],
+                    theme["buf"],
+                    theme["bg_rgb"],
+                    self.cfg.get("glass_opacity", 0.76),
+                )
+        else:
+            self._theme_provider.load_from_string("")
+            self._palette = load_noctalia_palette()
+            if self.ambient_bg is not None:
+                self.ambient_bg.set_backdrop(False, None, None, (0.07, 0.08, 0.10), self.cfg.get("glass_opacity", 0.76))
+        self._reload_glass_css()
+        self._sync_console_tags()
+        if self.graph is not None:
+            self.graph.queue_draw()
+        if self.quota_gauge is not None:
+            self.quota_gauge.queue_draw()
+
     def _reload_noctalia_css(self) -> None:
         if NOCTALIA_CSS_PATH.is_file():
             try:
                 self._noctalia_provider.load_from_path(str(NOCTALIA_CSS_PATH))
             except GLib.Error:
                 pass
-        self._palette = load_noctalia_palette()
-        self._sync_console_tags()
-        if self.graph is not None:
-            self.graph.queue_draw()
+        if self.cfg.get("theme_mode", "ambient") != "ambient":
+            self._palette = load_noctalia_palette()
+            self._sync_console_tags()
+            if self.graph is not None:
+                self.graph.queue_draw()
+            if self.quota_gauge is not None:
+                self.quota_gauge.queue_draw()
 
     def _on_noctalia_changed(self, _mon, _f, _other, event) -> None:
         if event in (Gio.FileMonitorEvent.CHANGED, Gio.FileMonitorEvent.CHANGES_DONE_HINT, Gio.FileMonitorEvent.CREATED):
@@ -2504,7 +2774,12 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
         self.ui["copy_diag_btn"] = copy_diag_btn
 
         outer.append(scroll)
-        return outer
+        self.ambient_bg = AmbientBackdrop()
+        bg_overlay = Gtk.Overlay()
+        bg_overlay.set_child(self.ambient_bg)
+        bg_overlay.add_overlay(outer)
+        bg_overlay.set_measure_overlay(outer, True)
+        return bg_overlay
 
     def _build_compact_view(self) -> Gtk.Widget:
         outer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
@@ -2975,6 +3250,7 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
         if c_tex is not None and "compact_logo_clamp" in self.ui:
             self.ui["compact_logo_clamp"].set_maximum_size(c_tex.get_width())
             self.ui["compact_logo_clamp"].set_tightening_threshold(c_tex.get_width())
+        self._apply_theme()
 
     def _sync_buffer_tags(self, buf: Gtk.TextBuffer) -> None:
         tt = buf.get_tag_table()
@@ -3799,7 +4075,22 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
         page.add(gen)
 
         app_grp = Adw.PreferencesGroup(title="Glass & Appearance")
-        style_row = Adw.ComboRow(title="Glass Style", subtitle="Hyprland Kawase frosted glass finish")
+        theme_row = Adw.ComboRow(
+            title="Color Theme",
+            subtitle="Match each game's wallpaper or follow Noctalia desktop",
+        )
+        theme_row.set_model(Gtk.StringList.new(["Game Ambient (Wallpaper)", "Noctalia Glass (Desktop)"]))
+        theme_row.set_selected(0 if self.cfg.get("theme_mode", "ambient") == "ambient" else 1)
+
+        def on_theme(row, _ps) -> None:
+            self.cfg["theme_mode"] = "ambient" if row.get_selected() == 0 else "noctalia"
+            save_config(self.cfg)
+            self._apply_theme()
+
+        theme_row.connect("notify::selected", on_theme)
+        app_grp.add(theme_row)
+
+        style_row = Adw.ComboRow(title="Glass Style", subtitle="Frosted glass card diffusion finish")
         style_row.set_model(Gtk.StringList.new(["Smoked Obsidian", "Airy Frost"]))
         style_row.set_selected(0 if self.cfg.get("glass_style", "smoked") == "smoked" else 1)
 
@@ -3824,6 +4115,8 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
             pct = int(round(sc.get_value()))
             self.cfg["glass_opacity"] = pct / 100.0
             glass_row.set_subtitle(f"{pct}% base opacity")
+            if self.ambient_bg is not None:
+                self.ambient_bg.set_opacity_level(self.cfg["glass_opacity"])
             self._reload_glass_css()
             save_config(self.cfg)
 

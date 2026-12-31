@@ -65,6 +65,7 @@ DEFAULT_CONFIG = {
     "autostart": True,
     "deadlock_mode": "auto",
     "selected_game": "poe2",
+    "theme_mode": "ambient",
     "glass_style": "smoked",
     "glass_opacity": 0.76,
     "peak_alerts": True,
@@ -113,6 +114,7 @@ def load_config() -> dict:
         "autostart": DEFAULT_CONFIG["autostart"],
         "deadlock_mode": DEFAULT_CONFIG["deadlock_mode"],
         "selected_game": DEFAULT_CONFIG["selected_game"],
+        "theme_mode": DEFAULT_CONFIG["theme_mode"],
         "glass_style": DEFAULT_CONFIG["glass_style"],
         "glass_opacity": DEFAULT_CONFIG["glass_opacity"],
         "peak_alerts": DEFAULT_CONFIG["peak_alerts"],
@@ -131,6 +133,8 @@ def load_config() -> dict:
                 cfg["deadlock_mode"] = raw["deadlock_mode"]
             if raw.get("selected_game") in ("poe2", "deadlock"):
                 cfg["selected_game"] = raw["selected_game"]
+            if raw.get("theme_mode") in ("ambient", "noctalia"):
+                cfg["theme_mode"] = raw["theme_mode"]
             if raw.get("glass_style") in ("smoked", "airy"):
                 cfg["glass_style"] = raw["glass_style"]
             op = raw.get("glass_opacity")
