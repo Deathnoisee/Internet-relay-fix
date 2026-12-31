@@ -3165,6 +3165,7 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
             rc.start(
                 deadlock_mode=self.cfg["deadlock_mode"],
                 clean_sites=probe.get("clean_sites") or [],
+                probe_decision=str(probe.get("decision", "")),
             )
         self._refresh_ui()
 
@@ -3812,25 +3813,47 @@ dialog.gr-popup-dlg floating-sheet > sheet.background {{
             self.ui["compact_fibre_issue"].set_label("")
 
         if st.status == "active":
-            rl.set_label("LIVE RELAY")
-            self.ui["compact_relay_lbl"].set_label("LIVE")
-            if st.live_ms is not None:
+            cmp_ms: float | None = st.live_ms
+            if g == "deadlock" and st.live_ms is not None:
+                leg2 = st.leg2_ms if st.leg2_ms is not None else 12.0
+                est_ms = st.live_ms + leg2 + 20.0
+                cmp_ms = est_ms
+                rl.set_label("EST. IN-GAME")
+                self.ui["compact_relay_lbl"].set_label("EST")
+                rv.set_label(f"~{est_ms:.0f}")
+                ru.set_visible(True)
+                cr_val.set_label(f"~{est_ms:.0f}")
+                cr_u.set_visible(True)
+                rs.set_label(f"CF {st.live_ms:.0f} + TURN {leg2:.0f} + Valve")
+            elif st.live_ms is not None:
+                rl.set_label("LIVE RELAY")
+                self.ui["compact_relay_lbl"].set_label("LIVE")
                 rv.set_label(f"{st.live_ms:.0f}")
                 ru.set_visible(True)
                 cr_val.set_label(f"{st.live_ms:.0f}")
                 cr_u.set_visible(True)
                 rs.set_label("Live EU RTT")
+            elif g == "deadlock" and "pin" in (st.route or "").lower():
+                rl.set_label("VALVE PIN")
+                self.ui["compact_relay_lbl"].set_label("PIN")
+                rv.set_label("PIN")
+                ru.set_visible(False)
+                cr_val.set_label("PIN")
+                cr_u.set_visible(False)
+                rs.set_label("Free SDR pin · 0% CF quota")
             else:
+                rl.set_label("LIVE RELAY")
+                self.ui["compact_relay_lbl"].set_label("LIVE")
                 rv.set_label("ON")
                 ru.set_visible(False)
                 cr_val.set_label("ON")
                 cr_u.set_visible(False)
-                rs.set_label("Connected · waiting")
+                rs.set_label("Direct TURN · 0% CF quota" if (g == "deadlock" and "turn" in (st.route or "").lower()) else "Connected · waiting")
             rv.add_css_class("accent")
             cr_val.add_css_class("accent")
             self.ui["compact_relay_sub"].set_label(st.edge_colo or "protected")
-            if probe and probe["fibre_med"] and st.live_ms is not None and probe["fibre_med"] - st.live_ms >= 10:
-                d_txt = f"−{probe['fibre_med'] - st.live_ms:.0f} ms"
+            if probe and probe["fibre_med"] and cmp_ms is not None and probe["fibre_med"] - cmp_ms >= 10:
+                d_txt = f"−{probe['fibre_med'] - cmp_ms:.0f} ms"
             else:
                 d_txt = "ACTIVE"
             for pill in (dp, c_delta):

@@ -490,6 +490,7 @@ def run_probe_both(on_done: Callable[[dict[str, dict]], None]) -> None:
 class RelayState:
     status: str = "off"  # off | starting | active | stopping | error
     live_ms: float | None = None
+    leg2_ms: float | None = None
     route: str = ""
     edge_colo: str = ""
     quota_pct: float | None = None
@@ -504,6 +505,7 @@ class RelayState:
 
 
 _RE_LIVE_EU = re.compile(r"EU(\d+)ms")
+_RE_LEG2 = re.compile(r"\bleg2=(\d+)ms")
 _RE_HUB = re.compile(r"via ULTRA [^\[]*\[([^\]]+)\]")
 _RE_COLO = re.compile(r"L\d+\*?\((ALG|ORN):")
 _RE_H3 = re.compile(r"\bh3=(\d+)")
@@ -538,6 +540,10 @@ def parse_live_line(game: str, line: str, state: RelayState) -> None:
         best_eu = float(min(eus))
         state.live_ms = best_eu
         state.rtt_history.append(best_eu)
+
+    ml2 = _RE_LEG2.search(clean)
+    if ml2:
+        state.leg2_ms = float(ml2.group(1))
 
     mh = _RE_HUB.search(clean)
     if mh:
@@ -585,23 +591,24 @@ class RelayController:
     def is_busy(self) -> bool:
         return self.state.status in ("starting", "stopping")
 
-    def start(self, deadlock_mode: str = "auto", clean_sites: list[str] | None = None) -> None:
+    def start(self, deadlock_mode: str = "auto", clean_sites: list[str] | None = None, probe_decision: str = "") -> None:
         with self._lock:
             if self._proc is not None:
                 return
+            sites = [s for s in (clean_sites or []) if re.fullmatch(r"[a-z]{3,5}", s)]
             if self.game == "poe2":
                 cmd = ["pkexec", str(RELAY_CTL), "poe"]
+            elif deadlock_mode == "pin" or (deadlock_mode == "auto" and probe_decision == "PIN" and sites):
+                cmd = ["pkexec", str(RELAY_CTL), "deadlock-pin", *(sites or ["ams", "par", "fra", "mad"])]
             elif deadlock_mode == "tunnel":
                 cmd = ["pkexec", str(RELAY_CTL), "deadlock-tunnel"]
-            elif deadlock_mode == "pin":
-                sites = [s for s in (clean_sites or []) if re.fullmatch(r"[a-z]{3,5}", s)]
-                cmd = ["pkexec", str(RELAY_CTL), "deadlock-pin", *(sites or ["ams", "par", "fra", "mad"])]
             else:
                 cmd = ["pkexec", str(RELAY_CTL), "deadlock-auto"]
 
             self.state.status = "starting"
             self.state.error_msg = ""
             self.state.live_ms = None
+            self.state.leg2_ms = None
             self.state.route = ""
             self.state.edge_colo = ""
             self.state.started_ts = 0.0
