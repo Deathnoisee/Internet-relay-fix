@@ -45,6 +45,21 @@
   - `sudo ./play.sh deadlock --site "ams par fra mad" --turn` (Deadlock pin/TURN auto-failover)
   - `sudo ./run-poe-ultra.sh --down` / `sudo ./play.sh --down` (manual cleanup)
 
+## Using on Windows
+The core Cloudflare Worker and relay protocol work on Windows, but the local packet interception and GUI are Linux-specific (`nftables`, `SO_ORIGINAL_DST`, `/dev/net/tun`, `fcntl`, Unix sockets, GTK4/Wayland/`pkexec`).
+
+1. **Works out of the box on Windows:**
+   - Deploying the Cloudflare Worker (`worker/worker.js` via `npx wrangler deploy`).
+   - Farming/pinning EU Durable Object hubs (`python worker/farm-eu-hubs.py --out lib/eu_hubs.json`).
+   - **Deadlock free Valve SDR pinning (0% CF quota):** block degraded POP CIDRs from `lib/valve-relays.json` with Windows Defender Firewall (`New-NetFirewallRule -Direction Outbound -Action Block -Protocol UDP ...`), then remove the rules when done.
+2. **Path of Exile 2 (TCP):**
+   - **Option A — Native Windows port:** guard POSIX-only `import fcntl` (skip `flock`) and Linux-only socket options in `lib/poe-ws-bridge.py`, add a local SOCKS5/CONNECT listener (instead of `--transparent`), and route `PathOfExileSteam.exe` TCP ports `6112, 21360, 12995` to `127.0.0.1:16112` via **Proxifier** or **sing-box (Wintun)**. Run pure TCP-WS multipath (`--multipath --mp-legs 4 --uplink dual`) without `--h3-down`, or switch `h3-quic` IPC from Unix sockets to `127.0.0.1` loopback TCP.
+   - **Option B — WSL2:** run the existing Linux bridge untouched inside **WSL2** (mirrored networking) and forward Windows game TCP into it with Proxifier.
+3. **Deadlock TURN fallback (UDP):**
+   - The STUN/TURN client and AMS↔PAR failover logic in `lib/udp-game-bridge.py` are pure Python stdlib; replace the Linux `/dev/net/tun` `Tun` class with **Wintun** (`wintun.dll`) or **WinDivert** (`pydivert`) to capture Valve UDP packets, and guard `fcntl` in `TurnQuotaMeter`.
+4. **GUI:**
+   - `app/main.py` targets Linux Wayland/Hyprland/Noctalia; on Windows, run via PowerShell/CLI or build a lightweight Windows tray wrapper.
+
 ## Layout
 - `app/` — GTK4/libadwaita GUI (`main.py`), backend controller (`backend.py`), DBusMenu tray (`tray.py`), assets/icons
 - `lib/` — `poe-ws-bridge.py`, `udp-game-bridge.py`, `valve-relays.py`, `poe_cf_ws.nft`, `turn-ping.py`, `eu_hubs.example.json`
